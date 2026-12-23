@@ -1,10 +1,10 @@
 # cinetty design
 
-Status: revision 3 (2026-10-21), written after the templates were built. When code and this note disagree, fix the note in the same commit.
+Revision 4 (cinetty 2.0). When code and this note disagree, fix the note in the same commit.
 
 ## What the repository is
 
-cinetty is a template library for architecture and flow animations that play in a user’s terminal. It works like a pack of After Effects templates: each template is a finished animation with a fixed layout, palette and rhythm, and a set of named fields. You fill the fields with your own system; the layout does not change.
+cinetty renders architecture and flow animations in a user’s terminal or as 3D trailers. Each template has a fixed layout, palette and rhythm, and a set of named fields. You fill the fields with your own system and the layout stays the same.
 
 The templates come from six pieces we made in October 2026 for our own projects: a self-improving agent harness in landscape, in portrait and with real photos, an agent workflow board, a screen-flow board, and a keyboard circuit board. Each was a one-off script. cinetty turns them into one engine and six templates, so another team can describe their own system and get the same kind of video.
 
@@ -13,8 +13,8 @@ The intended user is a coding agent working for a person. The agent reads the pe
 ## The flow
 
 ```
-make templates ──▶ read template.yaml ──▶ write project.yaml ──▶ make check ──▶ make play
- (purpose, preview)  (fields, limits)        (repository facts)     (field paths)   (current terminal)
+make templates ──▶ read template.yaml ──▶ write project.yaml ──▶ make check ──┬─▶ make play
+ (purpose, preview)  (fields, limits)        (repository facts)  (field paths) └─▶ make trailer
 ```
 
 `make check` exits non-zero and lists every problem with a code, the field path in `project.yaml`, the measured width, the limit and a hint. It never shortens, shrinks or rewraps text: a template that silently cut a label would produce a wrong video that looks right. The agent shortens the text and runs the check again.
@@ -37,7 +37,7 @@ make templates ──▶ read template.yaml ──▶ write project.yaml ──�
                                             └─────────────┬──────────────┘
                                                           │ cells and Kitty images
                                             ┌─────────────▼──────────────┐
-                                            │ player in your terminal    │
+                                            │ terminal or 3D renderer    │
                                             └────────────────────────────┘
 ```
 
@@ -71,13 +71,24 @@ Static limits do not catch everything: a candidate row's room depends on the wid
 
 `photo-loop` needs a terminal that supports the Kitty graphics protocol. The five text-only templates do not. Photo frames are uploaded once and then placed as needed; the terminal needs enough image storage for them. The phone template displays the board alone.
 
-To keep a video, record the terminal with your own screen recorder.
-
 Terminal fonts come from the user's terminal settings. Chinese text needs a CJK font; Sarasa Term SC is an optional choice. Photo labels use Menlo on macOS, DejaVu Sans Mono on Linux, or Pillow's fallback. No font is shipped.
+
+## Offline 3D export
+
+The [trailer commands](trailer.md) share the player’s validation, scene drivers and credit placement. Each output frame samples `render_frame(t)` at an exact fraction of the source duration. Rendering time never affects the animation.
+
+1. `cinetty/trailer/screen.py` draws the normalized cell grid and the current photo and effect layers with Pillow. A single texture per frame keeps all panels in sync.
+2. `director.py` derives panel rectangles from the scene, including the occupied worker slots on a workflow board. It plans the camera, focus distance, illuminated edges, assembly motion and wire lights in scene coordinates. The exporter writes those values and the grid textures to a temporary directory.
+3. `studio.py` runs inside Blender. It projects the appropriate texture region onto each physical module, builds the chassis and contacts, and renders every frame with Cycles. The scene is constructed once per export.
+4. `grade.py` applies the same sRGB color grade to stills and movies. A fixed color lookup table darkens diffuse reflections on the board and glass while preserving warm contacts and saturated light. A local brightness mask protects fine lettering and traces. Each frame is processed independently so a pulse cannot change the exposure of the whole shot.
+5. For a movie, the exporter streams the graded RGB frames to FFmpeg in order for H.264 encoding. A still goes directly to PNG.
+6. The optional [techno cut](trailer-techno.md) checks the silent master’s color tags and presentation times. `edit.py` maps 900 output frames to distinct source frames. `optics.py` follows the original camera and wire paths. `score.py` converts the same edit clock into stereo audio. `remix.py` decodes the master sequentially and sends each finished frame to the encoder.
+
+All three outputs use the same publication step. After a successful export, a hard link makes the finished file visible atomically. On a filesystem that cannot link, opening in exclusive mode reserves the output name before copying. An interrupted copy is removed only if its file identity still matches. The fallback preserves existing destinations but a reader may see a partial copy until the command returns.
 
 ## Photos and models
 
-The photo template uses two CC0 street photos. `make setup` downloads RT-DETR (object detection) and SAM 2.1 tiny (outlines), both Apache-2.0, into `models/` inside the repository, so nothing lands in a shared cache and removing the folder removes them. Regions such as number plates are blurred at render time, from rectangles listed in the project file; the photo files themselves are unchanged apart from removed metadata.
+The photo template uses two CC0 street photos. `make setup-photo` downloads RT-DETR (object detection) and SAM 2.1 tiny (outlines), both Apache-2.0, into `models/` inside the repository. Regions such as number plates are blurred at render time using the rectangles in the project file. The photo files themselves are unchanged apart from removed metadata.
 
 ## Parity with the originals
 
@@ -93,8 +104,11 @@ A development script, kept outside this repository, loads an original script rea
 
 | Command | Does |
 |---|---|
-| `make setup` | creates `.venv` with the declared minimum Python; installs pinned packages; downloads both models into `models/`; keeps installation caches in `.setup-cache/` |
+| `make setup` | creates `.venv`, installs the light packages and keeps installation caches in `.setup-cache/` |
+| `make setup-photo` | adds photo dependencies and downloads both models into `models/` |
 | `make templates [FORMAT=json]` | lists templates: id, kind, output, purpose, preview |
 | `make check INPUT=… [FORMAT=json]` | checks fields and events and plays the timeline |
 | `make play INPUT=… [LOOP=1]` | checks, prepares photos and plays in the current terminal; `make preview` is an alias |
 | `make once INPUT=… AT=12` | prints one frame |
+| `make trailer-still INPUT=… AT=10.9` | renders a 3D PNG at a time in the trailer |
+| `make trailer INPUT=…` | renders and encodes a 3D MP4 |

@@ -1,10 +1,10 @@
 <p align="center">
-  <b>English</b> | <a href="README.zh-CN.md">简体中文</a> | <a href="README.ja.md">日本語</a>
+  <b>English</b> | <a href="README.zh-CN.md">Simplified Chinese</a> | <a href="README.ja.md">Japanese</a>
 </p>
 
 <p align="center">
-  <p align="center"><img src="docs/logo.png" alt="cinetty" width="476"></p>
-  <p align="center"><b>Cinematic architecture animations that play directly in your terminal.</b></p>
+  <img src="docs/logo.png" alt="cinetty" width="476"><br>
+  <b>cinetty 2.0 turns one YAML file into a terminal animation or a 3D trailer.</b>
 </p>
 
 <p align="center">
@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <a href="docs/hero.mp4"><img src="docs/hero.gif" width="100%" alt="cinetty demo"></a>
+  <a href="docs/trailer.md"><img src="docs/trailer.webp" width="100%" alt="The keyboard circuit running on a 3D board, from a close-up of its pins to the full terminal"></a>
 </p>
 
 <p align="center">
-  Pick a template, describe your system in a single YAML file, check constraints, and watch your architecture come alive in terminal cells.
+  Play any of the six templates in your terminal or use the same project to render a 1080p movie at 60 fps.
 </p>
 
 <p align="center">
@@ -27,6 +27,7 @@
   <a href="#how-it-works">How It Works</a> |
   <a href="#requirements">Requirements</a> |
   <a href="#quick-start">Quick Start</a> |
+  <a href="#render-a-3d-trailer">3D Trailer</a> |
   <a href="#use-it-as-a-skill">Use as a Skill</a> |
   <a href="#make-your-own">Make Your Own</a> |
   <a href="#license">License</a>
@@ -66,27 +67,28 @@
   <a href="templates/pipeline/"><code>pipeline</code></a>
 </p>
 
-Each preview illustrates the template in action. Click any card to inspect its template schema, scene configuration, and example project.
+Select a preview to see the template’s layout and fields. Each `template.yaml` points to a complete [example project](examples/).
 
-🎬 **10-Second Demo Clip**: [docs/hero.mp4](docs/hero.mp4)
+[Watch the 10-second terminal demo](docs/hero.mp4)
 
 ---
 
 ## How It Works
 
-cinetty is a template library for terminal animations, much like a curated pack of After Effects templates:
+The terminal player and 3D renderer read the same project file and follow the same events.
 
-- **Pre-choreographed Motion**: Every template is a finished, polished animation featuring a fixed coordinate grid, cohesive color palette, engineered rhythm, and named content slots.
-- **YAML-driven**: You only define your components, values, and timed events in a single YAML file. The layout stays locked and pixel-perfect.
-- **Terminal-native & Protocol-aware**: The engine renders crisp animations directly onto terminal text cells. Photo templates integrate image assets via the Kitty graphics protocol.
-- **Agent-first Workflow**: The easiest way to create an animation is letting your AI coding agent do the work. The agent inspects your codebase, selects the right template, writes the project YAML, runs `make check` until all layout constraints pass, and plays the result. Guidelines for coding agents are documented in [AGENTS.md](AGENTS.md).
+- **Templates** define the layout, colors and motion. Supply the components, values and events in your project file.
+- **Terminal playback** draws text and wires directly in terminal cells. The photo template uses the Kitty graphics protocol to display images.
+- **3D trailers** turn each panel into a physical module. The camera follows a signal and shifts focus to a chip as it lifts from its socket, then pulls back to reveal the board.
+- **Coding agents** can read your repository, choose a template, write the YAML and run `make check` until the content fits. [AGENTS.md](AGENTS.md) walks through playback and export.
 
 ---
 
 ## Requirements
 
 - **Operating System**: macOS or Linux, with Bash and Make.
-- **Terminal Support**: Any terminal for standard text templates. A terminal supporting the Kitty graphics protocol (such as Ghostty, Kitty, or WezTerm) is required for the photo template (`photo-loop`).
+- **Terminal playback** works in any standard terminal for text templates. Playing `photo-loop` requires Kitty graphics support, available in Ghostty, Kitty and WezTerm.
+- **3D export** runs without a terminal window. Install Blender 5 with Cycles for rendering and FFmpeg with libx264 for MP4 output. On Linux use DejaVu Sans Mono and Noto Sans CJK for Chinese.
 - **Runtime**: Python 3.12 or newer, or [uv](https://docs.astral.sh/uv/).
 - **Disk Space**:
   - Text templates: `make setup` installs only the three lightweight packages needed for text rendering (about 73 MB, completed in seconds).
@@ -118,6 +120,10 @@ make setup-photo
 make play INPUT=examples/harness-photo/project.en.yaml
 ```
 
+<p align="center">
+  <a href="docs/hero.mp4"><img src="docs/hero.gif" width="100%" alt="cinetty running in a terminal"></a>
+</p>
+
 ### Controls & Tips
 
 - **Stop Playback**: Press `Ctrl-C` at any time.
@@ -128,9 +134,37 @@ make play INPUT=examples/harness-photo/project.en.yaml
 
 ---
 
+## Render a 3D Trailer
+
+Already have a silent cinetty master and its matching project? Skip to [the 15-second edit](#add-light-and-music).
+
+For new footage, run `make setup` and install Blender 5 with Cycles and FFmpeg with libx264. You can also [render on a Colab GPU](docs/trailer-colab.md). Start with a still of the keyboard controller lifting out of its socket.
+
+```sh
+make trailer-still INPUT=examples/circuit-flow/project.en.yaml AT=10.9 SIZE=960x540 SAMPLES=8
+```
+
+Open `out/trailer.png` and check the lettering and gold contacts. When the framing looks right, render all six shots.
+
+```sh
+make trailer INPUT=examples/circuit-flow/project.en.yaml
+```
+
+The default export is a silent 20-second master at 1080p and 60 fps, saved to `out/trailer.mp4`. Blender renders without opening a window and needs several GB of temporary space. Choose a new `OUTPUT` path for each export. See the [renderer guide](docs/trailer.md) for timing, quality and hardware options.
+
+### Add light and music
+
+Use the original 20-second, 60 fps master with the exact project that produced it. The [15-second edit](docs/trailer-techno.md) sharpens the lettering, sends ice-blue and violet pulses along the circuit and cuts to an original 144 BPM stereo techno score. Run `make setup` once on the editing machine. You’ll need ffprobe and an FFmpeg build with libx264 and AAC. This step runs locally without Blender or a GPU.
+
+```sh
+make trailer-techno INPUT=examples/circuit-flow/project.en.yaml MASTER=out/trailer.mp4 OUTPUT=out/techno.mp4
+```
+
+---
+
 ## Use It as a Skill
 
-The repository root includes `SKILL.md`, enabling the entire clone to operate as a native skill for Claude Code and OpenAI Codex. Install it into your tool's skills directory and run `make setup`; the agent will automatically invoke cinetty whenever you ask for an architecture animation. [AGENTS.md](AGENTS.md) contains the equivalent workflow for other agents.
+Clone this repository into your tool’s skills directory and run `make setup` in the clone. Claude Code and OpenAI Codex can then use [SKILL.md](SKILL.md) to create a terminal animation, render a 3D trailer or edit an existing master. Other agents can follow the same instructions in [AGENTS.md](AGENTS.md).
 
 | Environment | All Projects (Global) | Single Project Only |
 |---|---|---|

@@ -4,6 +4,8 @@
   python -m cinetty check INPUT [--format json]
   python -m cinetty once INPUT [--at SECONDS]
   python -m cinetty play INPUT [--loop]
+  python -m cinetty trailer INPUT [-o OUTPUT] [--still SECONDS]
+  python -m cinetty trailer-techno INPUT --master MASTER [-o OUTPUT]
   python -m cinetty info INPUT          (name, size and times as JSON)
 
 INPUT is a project file (project.yaml) or a template id (plays its example).
@@ -192,8 +194,13 @@ def cmd_play(a):
 
 
 def main(argv=None):
+    from . import __version__, trailer
+    from .trailer import remix
     ap = argparse.ArgumentParser(prog="cinetty")
+    ap.add_argument("--version", action="version", version=f"cinetty {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    trailer.arguments(sub.add_parser("trailer", help="render a 3D MP4 or a single PNG with Blender"))
+    remix.arguments(sub.add_parser("trailer-techno", help="cut a silent 3D master to an original techno score"))
     p = sub.add_parser("templates")
     p.add_argument("--format", choices=["text", "json"], default="text")
     p.set_defaults(fn=cmd_templates)

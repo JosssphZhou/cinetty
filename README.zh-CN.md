@@ -4,7 +4,7 @@
 
 <p align="center">
   <p align="center"><img src="docs/logo.png" alt="cinetty" width="476"></p>
-  <p align="center"><b>在终端直接流畅播放的系统架构动画引擎</b></p>
+  <p align="center"><b>cinetty 2.0 用一份 YAML 生成终端动画和三维宣传片</b></p>
 </p>
 
 <p align="center">
@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <a href="docs/hero.mp4"><img src="docs/hero.gif" width="100%" alt="cinetty demo"></a>
+  <a href="docs/trailer.md"><img src="docs/trailer.webp" width="100%" alt="键盘电路演示从芯片引脚特写拉远到整块三维电路板"></a>
 </p>
 
 <p align="center">
-  选一个模板，用单份 YAML 文件填入系统配置与时序事件，校验网格约束，即可在终端字符格内欣赏生动流畅的架构动效。
+  六套模板都可以在终端播放，也可以用同一份项目文件导出 1080p、60 帧每秒的影片。
 </p>
 
 <p align="center">
@@ -27,6 +27,7 @@
   <a href="#工作方式">工作方式</a> |
   <a href="#环境要求">环境要求</a> |
   <a href="#快速开始">快速开始</a> |
+  <a href="#导出三维宣传片">导出三维宣传片</a> |
   <a href="#作为-agent-技能使用">作为 Agent 技能使用</a> |
   <a href="#制作你的专属动画">制作你的专属动画</a> |
   <a href="#开源许可">开源许可</a>
@@ -74,11 +75,12 @@
 
 ## 工作方式
 
-cinetty 就像一套专为终端精心设计的 After Effects 模板库：
+终端播放和三维渲染读取同一份项目文件，按相同的顺序展示事件。
 
 - **预置动画与节奏**：每个模板都是一支完整的动画作品，拥有固定的坐标系统、考究的配色和精确调节的动态节奏，并预留具名内容插槽。
 - **YAML 声明式驱动**：你只需要在单份 YAML 文件中定义自己的模块、属性与时序事件，底层布局保持锁定与精准对齐。
-- **终端原生与图形协议兼容**：纯文本模板直接渲染于终端字符格；照片模板则基于 Kitty 图形协议嵌入高品质图像资产。
+- **终端播放**直接在字符格里绘制文字和连线，使用 Kitty 图形协议显示照片。
+- **三维宣传片**把每个面板变成一块实体模块。镜头沿着信号线移动，焦点转向芯片。芯片从底座升起再落下，最后镜头拉远，露出整块电路板。
 - **面向 AI Agent 深度优化**：最轻松的用法是交给编程 Agent 处理。Agent 会自动分析你的代码仓库、挑选适配模板、生成项目 YAML、反复运行 `make check` 直至字符宽度完全达标，并在终端中播放。详细 Agent 指引请参阅 [AGENTS.md](AGENTS.md)。
 
 ---
@@ -86,7 +88,8 @@ cinetty 就像一套专为终端精心设计的 After Effects 模板库：
 ## 环境要求
 
 - **操作系统**：macOS 或 Linux，内置 Bash 与 Make。
-- **终端支持**：纯文本模板支持各类标准终端；照片模板（`photo-loop`）需支持 Kitty 图形协议的终端（如 Ghostty、Kitty、WezTerm 等）。
+- **终端播放**支持各类标准终端。播放照片模板（`photo-loop`）时，需要支持 Kitty 图形协议的终端，如 Ghostty、Kitty 或 WezTerm。
+- **三维导出**无需终端窗口。渲染需要带 Cycles 的 Blender 5，导出 MP4 还需要带 libx264 的 FFmpeg。Linux 用户请安装 DejaVu Sans Mono，显示中文还需 Noto Sans CJK。
 - **Python 环境**：Python 3.12 或更新版本，亦可使用 [uv](https://docs.astral.sh/uv/)。
 - **磁盘空间**：
   - 文字模板：`make setup` 仅安装文字模板所需的三个轻量依赖（约 73 MB，数秒即可装完）。
@@ -118,6 +121,10 @@ make setup-photo
 make play INPUT=examples/harness-photo/project.zh.yaml
 ```
 
+<p align="center">
+  <a href="docs/hero.mp4"><img src="docs/hero.gif" width="100%" alt="在终端运行的 cinetty 动画"></a>
+</p>
+
 ### 播放控制与实用技巧
 
 - **停止播放**：随时按下 `Ctrl-C` 即可退出。
@@ -125,6 +132,25 @@ make play INPUT=examples/harness-photo/project.zh.yaml
 - **命令别名**：`make preview` 与 `make play` 功能完全一致。
 - **窗口尺寸适配**：若终端提示格数不足，请放大终端窗口或缩小字体显示（`Cmd -`）。
 - **屏幕录制**：可使用任意习惯的终端录屏工具录制动画并导出为视频或 GIF。
+
+---
+
+## 导出三维宣传片
+
+运行 `make setup` 后，另行安装带 Cycles 的 Blender 5 和带 libx264 的 FFmpeg。先预览主控芯片升起的镜头，再渲染全片。
+
+```sh
+make trailer-still INPUT=examples/circuit-flow/project.en.yaml AT=10.9 SIZE=960x540 SAMPLES=8
+make trailer INPUT=examples/circuit-flow/project.en.yaml
+```
+
+第一条命令生成 `out/trailer.png`，第二条命令把六个镜头导出为 20 秒的无声影片 `out/trailer.mp4`。渲染无需打开终端播放窗口，请预留数 GB 临时空间。再次导出时，用 `OUTPUT` 指定新文件名。时长、画质和设备选项见[导出指南](docs/trailer.md)。
+
+已有对应的无声母片时，用带 AAC 编码器的 FFmpeg 和 ffprobe 就能制作[15 秒快剪版](docs/trailer-techno.md)。这一步无需 Blender。快剪版提升了文字对比度，光点沿芯片和线路移动，配有原创立体声 techno 音轨。需要新拍三维画面时，也可用 [Colab GPU 渲染](docs/trailer-colab.md)。
+
+```sh
+make trailer-techno INPUT=examples/circuit-flow/project.en.yaml MASTER=out/trailer.mp4 OUTPUT=out/techno.mp4
+```
 
 ---
 
