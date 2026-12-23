@@ -4,7 +4,7 @@
 
 <p align="center">
   <p align="center"><img src="docs/logo.png" alt="cinetty" width="476"></p>
-  <p align="center"><b>ターミナル上で美しく再生されるシステムアーキテクチャアニメーションエンジン</b></p>
+  <p align="center"><b>cinetty 2.0 は 1 つの YAML からターミナルアニメーションと 3D 映像を作ります。</b></p>
 </p>
 
 <p align="center">
@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <a href="docs/hero.mp4"><img src="docs/hero.gif" width="100%" alt="cinetty demo"></a>
+  <a href="docs/trailer.md"><img src="docs/trailer.webp" width="100%" alt="キーボードの回路をチップの端子から基板全体まで映す 3D デモ"></a>
 </p>
 
 <p align="center">
-  テンプレートを選び、1つの YAML ファイルにシステム構成と時系列イベントを記述し、制約をチェックするだけで、ターミナル上で生き生きとしたアーキテクチャアニメーションが再生されます。
+  6 種類のテンプレートをターミナルで再生したり、同じプロジェクトから 1080p・60 fps の動画を書き出したりできます。
 </p>
 
 <p align="center">
@@ -27,6 +27,7 @@
   <a href="#仕組み">仕組み</a> |
   <a href="#システム要件">システム要件</a> |
   <a href="#クイックスタート">クイックスタート</a> |
+  <a href="#3d-映像の書き出し">3D 映像の書き出し</a> |
   <a href="#agent-スキルとして利用">Agent スキルとして利用</a> |
   <a href="#オリジナルの作成手順">オリジナルの作成手順</a> |
   <a href="#ライセンス">ライセンス</a>
@@ -74,11 +75,12 @@
 
 ## 仕組み
 
-cinetty は、ターミナル向けに厳選された After Effects テンプレート集のように機能します：
+ターミナルでの再生と 3D レンダリングには同じプロジェクトファイルを使います。イベントの順序も共通です。
 
 - **計算されたアニメーションとリズム**：各テンプレートは、固定の座標グリッド、統一感のある配色、精密に設計されたアニメーションリズム、名前付きコンテンツスロットを備えた完成度の高いアニメーションです。
 - **YAML による宣言的定義**：1つの YAML ファイルにコンポーネントやメトリクス、時間軸のイベントを定義するだけで、崩れることなくピクセルパーフェクトな配置が維持されます。
 - **ターミナルネイティブ描画と画像プロトコル対応**：標準のテキストセルに直接描画します。写真テンプレートでは Kitty グラフィックスプロトコル経由で高解像度画像を埋め込み表示します。
+- **3D 映像**では各パネルが立体的なモジュールになります。カメラは信号を追い、チップにピントを移します。チップがソケットから浮き上がって元に戻ると、カメラが引いて基板全体を映します。
 - **AI Agent ファースト設計**：最も快適な方法はコーディング Agent に任せることです。Agent がリポジトリを解析し、最適なテンプレートを選定し、プロジェクト YAML を記述し、`make check` で文字幅の制約をクリアするまで修正を繰り返して再生します。Agent 向けのガイドラインは [AGENTS.md](AGENTS.md) に記載されています。
 
 ---
@@ -86,7 +88,8 @@ cinetty は、ターミナル向けに厳選された After Effects テンプレ
 ## システム要件
 
 - **OS**：macOS または Linux（Bash、Make が必要）
-- **ターミナル環境**：テキストテンプレートは標準的なターミナルで動作します。写真テンプレート（`photo-loop`）には Kitty グラフィックスプロトコル対応ターミナル（Ghostty、Kitty、WezTerm など）が必要です。
+- **ターミナルでの再生**には標準的なターミナルを使えます。写真テンプレート（`photo-loop`）の再生には Kitty グラフィックスプロトコル対応の Ghostty、Kitty、WezTerm などが必要です。
+- **3D 映像の書き出し**にはターミナルの画面表示は不要です。レンダリングには Cycles を含む Blender 5、MP4 の出力には libx264 対応の FFmpeg を使います。Linux では DejaVu Sans Mono と、漢字の表示用に Noto Sans CJK をインストールしてください。
 - **Python 環境**：Python 3.12 以上、または [uv](https://docs.astral.sh/uv/)。
 - **ディスク容量**：
   - テキストテンプレート：`make setup` で必要な3つの軽量パッケージのみインストール（約 73 MB、数秒で完了）。
@@ -118,6 +121,10 @@ make setup-photo
 make play INPUT=examples/harness-photo/project.en.yaml
 ```
 
+<p align="center">
+  <a href="docs/hero.mp4"><img src="docs/hero.gif" width="100%" alt="ターミナルで再生する cinetty のアニメーション"></a>
+</p>
+
 ### 再生操作と補足
 
 - **再生停止**：いつでも `Ctrl-C` で終了できます。
@@ -125,6 +132,25 @@ make play INPUT=examples/harness-photo/project.en.yaml
 - **コマンド別名**：`make preview` は `make play` のエイリアスです。
 - **画面サイズ調整**：ターミナルのセル数が不足している旨の警告が出た場合は、ウィンドウを最大化するか文字サイズを縮小（`Cmd -`）してください。
 - **画面録画**：お好みのターミナル録画ツールを使用して、アニメーションを動画や GIF として書き出せます。
+
+---
+
+## 3D 映像の書き出し
+
+`make setup` の後、Cycles を含む Blender 5 と libx264 対応の FFmpeg を別途インストールします。まずコントローラーがソケットから浮き上がる瞬間を確認し、次に全 6 カットをレンダリングします。
+
+```sh
+make trailer-still INPUT=examples/circuit-flow/project.en.yaml AT=10.9 SIZE=960x540 SAMPLES=8
+make trailer INPUT=examples/circuit-flow/project.en.yaml
+```
+
+最初のコマンドで `out/trailer.png`、次のコマンドで 20 秒の無音動画 `out/trailer.mp4` を生成します。ターミナルでの再生は不要です。一時ファイル用に数 GB の空き容量を確保してください。再度書き出す場合は `OUTPUT` に新しいファイル名を指定します。長さ、画質、デバイスの設定は[書き出しガイド](docs/trailer.md)をご覧ください。
+
+同じプロジェクトの無音マスターがあれば、AAC 対応の FFmpeg と ffprobe だけで[15 秒の短縮版](docs/trailer-techno.md)を作れます。文字のコントラストを高め、チップの縁や配線を走る光をオリジナルのステレオテクノに合わせます。新しい 3D 映像は [Colab の GPU](docs/trailer-colab.md) でもレンダリングできます。
+
+```sh
+make trailer-techno INPUT=examples/circuit-flow/project.en.yaml MASTER=out/trailer.mp4 OUTPUT=out/techno.mp4
+```
 
 ---
 

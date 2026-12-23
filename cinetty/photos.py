@@ -470,10 +470,6 @@ def write_compare(out, ok, dark, dets, spec):
 
 
 # ------------------------------------------------------------------ driver
-def build_dir(name):
-    return ROOT / "build" / "photos" / name
-
-
 def prepare(project, force=False, log=print):
     name, data, path = T.read_project(project)
     fields = data.get("fields") or {}
@@ -487,7 +483,7 @@ def prepare(project, force=False, log=print):
         h.update(((path.parent / p["file"]).resolve()).read_bytes())
     key = h.hexdigest()[:16]
     out = ROOT / "build" / "photos" / key
-    pointer = build_dir(data.get("name") or path.stem).with_suffix(".json")
+    pointer = out.parent / (T.project_name(name, data, path) + ".json")
     pointer.parent.mkdir(parents=True, exist_ok=True)
     meta_path = out / "photos.json"
     if not force and meta_path.exists():

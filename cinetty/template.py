@@ -117,6 +117,11 @@ def read_project(project=None, template=None):
     return name, read_yaml(ex), ex
 
 
+def project_name(template, data, path):
+    """Use the same fallback when preparing photos and when opening their cache."""
+    return str(data.get("name") or path.stem.replace("project.", "").replace("project", template))
+
+
 def load(project=None, template=None):
     name, data, path = read_project(project, template)
     d = template_dir(name)
@@ -128,7 +133,7 @@ def load(project=None, template=None):
     # The small "made with cinetty" credit: on unless the project or the scene says credit: false.
     scene["credit"] = bool(data.get("credit", scene.get("credit", True)))
     scene["_meta"] = {"template": name, "project": str(path), "dir": str(d),
-                      "name": data.get("name") or Path(path).stem.replace("project.", "").replace("project", name)}
+                      "name": project_name(name, data, path)}
     return scene
 
 

@@ -1,18 +1,26 @@
 # cinetty
 
-Run every command in this file from the directory that holds this file: the cinetty repository root. cinetty turns one `project.yaml` into an architecture animation that plays in the current terminal. Each template is a finished animation with a fixed layout, palette and rhythm, plus named fields. You fill the fields with the user's system; you never edit the layout. Everything you need is in this file and the files it names: `make templates`, each `template.yaml` and its example. You do not need to read the code in `cinetty/` or `scripts/`.
+Run every command from the directory that holds this file, the cinetty repository root. The terminal player and 3D camera use the same project. Keep the selected template’s layout and fill its named fields.
+
+| Starting point | Next step |
+|---|---|
+| A repository or a description of a system | Choose a template in step 1, write the project in step 2 and validate it in step 3. |
+| An existing `project.yaml` | Start at step 3. Choose terminal playback in step 4 or a still or movie in step 5. |
+| A silent cinetty master and its original project | Check the project in step 3, then go straight to [the scored edit](#cut-the-master-to-the-beat). |
 
 ## Install
 
-Run this once. It needs Python 3.12 or newer (or uv), Bash and Make on macOS or Linux.
+On macOS or Linux, use Bash, Make and Python 3.12 or newer (or uv). Run this once per checkout.
 
 ```sh
 make setup
 ```
 
-`make setup` creates `.venv` and installs the light dependencies for the five text templates and checks for all examples. It does not install photo dependencies or download models. Everything stays inside this directory. If it stops, its last line names what is missing.
+This creates `.venv` and installs the dependencies for the five text templates, validation of all six templates and local postproduction. Installation caches stay in this directory. If setup stops, read the last line for the missing prerequisite.
 
-Both installation commands need network access. If the command fails because the network is blocked, ask the user to run the same command in their own terminal, then continue. Do not install the packages some other way, and do not use another project's Python environment.
+Run `make setup-photo` before playing or rendering new frames for `photo-loop`. It installs the photo dependencies and downloads two local models. The first run prepares outlines and effects, which later runs reuse. Checking a project or editing a finished master only requires the light setup.
+
+Both setup commands need network access. If the network blocks installation, ask the user to run the same command in their terminal, then continue. Keep dependencies in this checkout and use the supplied setup commands.
 
 ## 1. Choose a template
 
@@ -20,78 +28,102 @@ Both installation commands need network access. If the command fails because the
 make templates FORMAT=json
 ```
 
-Each entry has `id`, `kind` (`video`), `terminal` (the size it needs), `duration`, `purpose`, a `preview` path and the path of a filled `example`. Pick the template whose purpose matches the shape of the user's system, not its subject. Decide by shape before you look at which facts you have, and keep that template; missing facts are handled in step 2, never by switching templates.
+Match the structure of the system to the template’s `purpose`. Check the `preview`, `terminal` size and `duration`. Keep the chosen template even if some facts are missing. Step 2 covers incomplete inputs.
 
-| Template | Fits a system that |
+| Template | Use it for |
 |---|---|
-| `loop-landscape` | improves itself over rounds: propose, try candidates, keep what helped (wide) |
-| `loop-portrait` | has a fast live loop on top and a slow learning loop below (tall) |
-| `photo-loop` | reads real photos with a vision model while a background loop improves it |
-| `pipeline` | plans work and has a router hand each step to one to three workers (agents, people or services), with an advisor that steps in |
-| `screen-flow` | is an agent that operates a phone or another screen |
-| `circuit-flow` | has about eight parts with signals running along wires (boards, services); the board always shows eight modules and sixteen wires |
-
-If you chose `photo-loop`, install the photo dependencies and two local models before preparing or playing it:
-
-```sh
-make setup-photo
-```
-
-The shipped examples include source photos and detection results, but not the prepared outlines and animation images. Their first play also needs `make setup-photo`. Content checks with `make check` work with the light installation.
+| `loop-landscape` | A wide view of repeated trials, scoring and selection |
+| `loop-portrait` | A fast live loop above a slower learning loop |
+| `photo-loop` | A vision model reading photos while a background loop improves it |
+| `pipeline` | A planner, a router, one to three workers and an advisor |
+| `screen-flow` | An agent reading and operating a phone or another screen |
+| `circuit-flow` | Signals moving between eight modules along sixteen fixed wires |
 
 ## 2. Write project.yaml
 
-1. Read `templates/<id>/template.yaml`. Its `fields` section lists every field with its type, whether it is required, `max_cells`, item counts, number ranges and enum values. Its `notes` say what each part of the picture shows.
-2. Read the example project named in `example`. It is a complete file that passes the check.
-3. Read the user's repository. Write `project.yaml` where the user wants it:
+1. Read `templates/<id>/template.yaml`. Its `notes` describe the picture. Its `fields` define the required values, types, cell limits, item counts, ranges and allowed choices.
+2. Open the matching language under `example` and copy the complete project to the requested location. Keep its `template` and `template_version`, give it a `name` and replace the contents of `fields`.
+3. For `pipeline`, `screen-flow` and `circuit-flow`, set `events` to a list of events or the path to a JSONL file with one event per line. Each event has a `type` and a time `t` in seconds from the start. Keep times in nondecreasing order. See the template’s `events` for the keys each type accepts.
 
-   ```yaml
-   template: <id>
-   template_version: 1
-   name: my-project
-   fields:
-     ...            # every field from template.yaml
-   ```
+Use the user’s repository and description as the source for labels, actions and numbers. Scores, confidences and counter changes come from fields or events. Leave unknown optional values out. An empty status value appears as `--`.
 
-   `pipeline`, `screen-flow` and `circuit-flow` also take `events:`, a list of timed steps, or the path of a `.jsonl` file with one event per line. Every event has `t` (seconds from the start, never decreasing) and `type`. The other keys depend on the type and are listed under `events` in `template.yaml`. The example shows a complete timeline.
+If the user supplies only a short description, build an illustrative version from the parts and actions it implies. Keep the example’s scores, confidences, counts and timings as placeholders. Identify the illustration and list the fields that still contain sample values when you deliver it.
 
-Rules for the content:
+- Write one language per project. For another language, copy the file and translate the text.
+- Measure widths in terminal cells. A CJK character occupies two cells. Separate words with commas or use separate fields instead of spaced dots (` · ` or ` • `).
+- Text is literal except for declared `placeholders` such as `{n}`.
+- Resolve photo paths relative to `project.yaml`. Use photos the user may publish and mark faces and number plates with `blur` rectangles. If no photos are supplied, keep both sample photos in `assets/photos/` with the example’s blur rectangles and disclose that choice.
+- Keep the `made with cinetty` credit unless the user asks to remove it. In that case, set `credit: false` at the top level.
 
-- Fill fields from facts in the user's repository or from what the user told you. Do not present invented numbers or results as real.
-- Every number on the screen comes from a field or an event of the project. The engine makes up none: a live loop shows the confidences you list, a counter changes only where an event gives a new value, and a number you leave out of an optional field is not shown (a status value shows `--`).
-- When the user only names a system in a sentence and there is no repository to read, do not stop to ask. Design an illustrative architecture from that sentence: the parts, names and steps it implies. Keep the example's numbers (scores, confidences, counts, timings) as placeholders. In your reply, say that the picture is illustrative and list the fields that still hold the example's numbers.
-- The photo template (`photo-loop`) uses the user's own photos. If the user has none, use the two sample photos in `assets/photos/` with the `blur` rectangles from the example, and say so in your reply. Preparing photos runs local models only.
-- Widths are terminal cells. A CJK character counts as 2.
-- Do not separate words with a spaced dot (` · ` or ` • `). Use a colon, a comma or another field.
-- Text is shown literally. Braces are not variables, except where a field lists `placeholders` such as `{n}`.
-- One `project.yaml` holds one language. For a second language, copy it and translate the text.
-- File fields (photos) are paths relative to `project.yaml`. Use only photos the user may publish; blur faces and number plates with the `blur` field.
-- A small `made with cinetty` appears at the bottom. Keep it unless the user asks to remove it; then add `credit: false` at the top level.
-
-## 3. Check until it passes
+## 3. Validate the project
 
 ```sh
-make check INPUT=path/to/project.yaml FORMAT=json
+make check INPUT="path/to/project.yaml" FORMAT=json
 ```
 
-The command exits non-zero when something is wrong and lists every problem with a `code`, the field `path` and a `hint`. A length problem also has `actual`, `limit` and `over`, and its hint names the exact change, for example `fix: shorten by 6 cells, to at most 34 cells`. The check also plays the whole animation and reports text that does not fit on screen, with the `time` and `round`.
+The checker validates fields and events, then plays the timeline to catch text that overflows only at certain times. Follow each problem’s `path` and `hint`. Use `over` to see how many cells to cut and `time` or `round` to locate an overflow. Shorten the wording in the project. Keep words intact and leave the template limits unchanged.
 
-Do what each hint says, then run the check again. Repeat until it prints no problems. Never work around a limit: do not add spaces, split a word over two fields or edit `template.yaml`.
+Continue when the command exits with code 0, `ok` is true and `problems` is empty.
 
-## 4. Play it
+## 4. Play in a terminal
 
 ```sh
 make play INPUT="path/to/project.yaml"
 ```
 
-The animation plays in the current terminal, which must be at least as large as the template's `terminal` size from step 1 (for example 120 x 40 cells). Ctrl-C stops it; `LOOP=1` repeats it. If the player asks for more cells, enlarge the terminal or reduce its font size. `make play` needs an interactive terminal. If your shell runs without one, it stops with a message; then ask the user to run the same command in their terminal. To see one moment as text, run `make once INPUT="path/to/project.yaml" AT=12`.
+Use an interactive terminal at least as large as the template’s `terminal` size. Enlarge the window or reduce the font size if needed. Playback holds the last frame for six seconds. Press Ctrl-C to stop or add `LOOP=1` to repeat.
 
-A video ends by itself after its `duration` and 6 more seconds on the last frame. The first play of `photo-loop` prepares the photos with local models, which can take several minutes; later plays reuse them.
+- `photo-loop` needs Kitty graphics support, available in Ghostty, Kitty and WezTerm. The other five templates use text cells only. `screen-flow` shows the board alone.
+- Without an interactive terminal, inspect a text frame with `make once INPUT="path/to/project.yaml" AT=12` and give the user the playback command to run in their terminal.
+- Use a screen recorder only for a recording of the terminal window itself. For a 3D film, use step 5.
 
-- `photo-loop` needs a terminal that supports the Kitty graphics protocol (Ghostty, Kitty, WezTerm). The other five templates use text cells only.
-- `screen-flow` plays the board alone.
+## 5. Make a 3D chip trailer
 
-To keep a video, record the terminal with the user's own screen recorder.
+Choose the requested deliverable before rendering. A PNG needs one frame. The silent master uses six shots. The 15-second version adds a faster edit, tracked light and music to that master. Preserve the original project and master. Choose an unused `OUTPUT` path for each export.
+
+### Render new frames
+
+Use an authorized host with Blender 5 and Cycles. For a movie, add FFmpeg with libx264 and allow several GB of temporary disk space. See the [renderer guide](docs/trailer.md) for camera timing, fonts, sizes and device options.
+
+**Colab GPU.** When rendering off the editing machine, follow the [Colab instructions](docs/trailer-colab.md) for both the still and the master. Inspect the archive before upload. Include only the approved renderer, project, events and assets. Blur settings affect rendered pixels, so redact private originals before upload. Stop at sign-in, CAPTCHA or second-factor prompts and notify the operator. Confirm the Cycles log names an OPTIX or CUDA device. Download and verify the master before releasing the runtime.
+
+**Preview.** On a GPU render host, inspect the lifted chip at 10.9 seconds. For a still-only request, use the requested time and quality instead.
+
+```sh
+make trailer-still INPUT="path/to/project.yaml" DEVICE=gpu AT=10.9 SIZE=960x540 SAMPLES=8 OUTPUT=out/detail.png
+```
+
+Check the lettering, reflections, gold leads and clearance around the raised glass. The renderer applies the terminal-black grade once, bringing dark glass down to pure black while protecting fine strokes, gold and saturated signals. Check the full board at 19.9 seconds if labels are crowded.
+
+**Silent master.** After approving the preview, render all six shots. The camera moves from ignition through an orbit, a focus pull, assembly and response to a full-board view.
+
+```sh
+make trailer INPUT="path/to/project.yaml" DEVICE=gpu SIZE=1920x1080 DURATION=20 FPS=60 SAMPLES=48 OUTPUT=out/master.mp4
+```
+
+Confirm 1,200 consecutive frames at 60 fps and a readable final view. Stop here for a silent delivery. Keep the project, event files, template and camera revision with the master.
+
+### Cut the master to the beat
+
+Use the exact project and camera revision that produced the master. A layout change can move the light off the chip even when all stream checks pass. For new labels, geometry or framing, render a new master.
+
+Use the untrimmed 20-second master with one silent video stream, zero-based timestamps, square pixels, no rotation, limited-range BT.709 and sRGB transfer. The command checks these properties with ffprobe. Run it locally with FFmpeg supporting libx264, AAC and `-fps_mode`. This step needs no Blender, GPU or model downloads.
+
+```sh
+make trailer-techno INPUT="path/to/project.yaml" MASTER=out/master.mp4 OUTPUT=out/techno.mp4
+```
+
+The [production guide](docs/trailer-techno.md) explains the three passes to check.
+
+- **Contrast and light.** The high-contrast pass removes haze from broad reflections and adds a tight glow to bright strokes. Ice-blue and violet pulses follow glass edges, exposed contacts and active wires at the original camera position. The edge sweeps fade before the last beat.
+- **Timing.** Speed ramps shift between 2× and 1×, selecting whole source frames to keep type sharp. The five cuts land on kicks at output frames 100, 250, 400, 550 and 700, counting from zero. The final view settles at native speed.
+- **Sound.** Oscillators and seeded noise synthesize an original 144 BPM Berlin underground techno score in stereo. The kick and ducked bass stay centered. Metallic hats and synth chords spread across the stereo field. Wire launches trigger short ticks. Each beat spans 25 frames and 20,000 samples per channel at 48 kHz.
+
+### Verify the export
+
+Run the [decode, matched-frame and audio checks](docs/trailer-techno.md#check-the-export). Confirm 900 frames at 60 fps, 15 seconds of 48 kHz stereo AAC, five on-beat cuts and at least 1 dB of true-peak headroom. Compare the lifted chip and final board against the corresponding master frames. Look for clear text, separate pin tips and light that stays on the moving surfaces.
+
+Report the project and output paths, settings, checks performed and anything left unverified. Share or publish only as requested.
 
 ## Common problems
 

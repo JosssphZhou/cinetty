@@ -69,6 +69,10 @@ def valid(e):
 class Put(Canvas):
     """Canvas helpers in the original's terms (put, center, segs, box)."""
 
+    def __init__(self, cols, rows, fg=BASE_COLORS["soft"]):
+        super().__init__(cols, rows, fg)
+        self.panels = []  # Actual occupied slots, also used by the 3D renderer.
+
     def center(self, cx, y, text, fg, bold=False):
         return self.put(cx - tw(text) // 2, y, text, fg, bold)
 
@@ -78,6 +82,7 @@ class Put(Canvas):
         return x
 
     def box(self, x0, y0, x1, y1, fg):
+        self.panels.append((x0, y0, x1, y1))
         self.put(x0, y0, "┌" + "─" * (x1 - x0 - 1) + "┐", fg)
         for y in range(y0 + 1, y1):
             self.put(x0, y, "│", fg)
